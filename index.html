@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Learning Dashboard｜個人學習管理系統</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style id="dynamic-theme-styles"></style>
+  <style>
+    /* 自訂捲軸與動畫 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+    @keyframes fadeZoomIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-animate {
+      animation: fadeZoomIn 0.16s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="theme-root-shell min-h-screen relative bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200 antialiased">
+
+  <!-- 自訂背景圖片與遮罩圖層 -->
+  <div id="custom-bg-wrapper" class="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden hidden">
+    <div id="custom-bg-image" class="w-full h-full"></div>
+    <div id="custom-bg-overlay" class="absolute inset-0 transition-opacity duration-200"></div>
+  </div>
+
+  <!-- 主應用程式框架 -->
+  <div class="relative z-10">
+    <!-- 手機版側邊欄遮罩 -->
+    <div id="mobile-sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="lg:hidden fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 hidden"></div>
+
+    <!-- 側邊導覽列 (Sidebar) -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 w-64 bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between">
+      <div>
+        <!-- Brand Logo -->
+        <div class="h-16 px-6 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+          <div class="flex items-center gap-3">
+            <div id="brand-logo-box" class="w-9 h-9 rounded-xl flex items-center justify-center font-bold shadow-sm">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h1 class="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">Learning Hub</h1>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">個人學習管理系統</p>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- 導覽選單 -->
+        <nav id="sidebar-nav" class="p-4 space-y-1.5"></nav>
+      </div>
+
+      <!-- 底部使用者資訊卡 -->
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800">
+        <button onclick="switchTab('settings')" class="w-full p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 hover:border-indigo-500/40 transition-all flex items-center gap-3 text-left">
+          <div id="sidebar-avatar-container"></div>
+          <div class="min-w-0 flex-1">
+            <p id="sidebar-user-name" class="text-xs font-bold text-slate-900 dark:text-white truncate">使用者</p>
+            <p id="sidebar-user-dept" class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">點擊設定個人資料</p>
+          </div>
+          <i data-lucide="settings" class="w-4 h-4 text-slate-400 shrink-0"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 右側主區域 -->
+    <div class="lg:pl-64 flex flex-col min-h-screen">
+      <!-- 頂部工具列 (Header) -->
+      <header class="theme-header sticky top-0 z-20 h-16 px-4 sm:px-8 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" aria-label="開啟導覽選單" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="truncate">
+            <h2 id="header-page-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">學習總覽 Dashboard</h2>
+            <p id="header-page-subtitle" class="hidden md:block text-xs text-slate-500 dark:text-slate-400 truncate">掌握今日學習進度、專注時間與學習目標</p>
+          </div>
+        </div>
+
+        <!-- 右側工具：全站搜尋 + 深淺模式 + 個人頭像 -->
+        <div class="flex items-center gap-2 sm:gap-3 flex-1 sm:flex-initial justify-end">
+          <div id="global-search-wrapper" class="relative w-full max-w-[200px] sm:max-w-none sm:w-60 md:w-72">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="global-search-input"
+              type="text"
+              placeholder="全站搜尋任務、科目、筆記..."
+              oninput="handleGlobalSearchInput(this.value)"
+              onfocus="handleGlobalSearchFocus()"
+              class="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none transition-all"
+            />
+            <button id="global-search-clear" onclick="clearGlobalSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" aria-label="清除搜尋">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+
+            <!-- 全站搜尋即時下拉結果 -->
+            <div id="global-search-dropdown" class="hidden theme-card absolute right-0 sm:left-0 mt-2 w-80 sm:w-96 max-h-96 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl z-50 p-2"></div>
+          </div>
+
+          <!-- 深淺模式切換按鈕 -->
+          <button id="theme-toggle-btn" onclick="cycleThemeMode()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 text-xs font-medium"></button>
+
+          <!-- 頂部使用者頭像 -->
+          <button onclick="switchTab('settings')" class="flex items-center gap-2.5 pl-2 border-l border-slate-200 dark:border-slate-800 hover:opacity-85 transition-opacity shrink-0" title="點擊編輯個人資料">
+            <div id="header-avatar-container"></div>
+            <div class="hidden xl:block text-left max-w-[130px]">
+              <p id="header-user-name" class="text-xs font-semibold text-slate-800 dark:text-slate-200 leading-none truncate">使用者</p>
+              <p id="header-user-dept" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate hidden"></p>
+            </div>
+          </button>
+        </div>
+      </header>
+
+      <!-- 主內容畫布 -->
+      <main id="main-content" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto"></main>
+    </div>
+  </div>
+
+  <!-- 通用 Modal 彈窗 -->
+  <div id="app-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs">
+    <div class="modal-animate theme-card w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold text-slate-900 dark:text-white">標題</h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-6 max-h-[82vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Toast 通知提示 -->
+  <div id="toast-container" class="hidden fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-xl border border-slate-700 dark:border-slate-200">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0"></i>
+    <span id="toast-message">操作成功</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 常數、儲存鍵值與主題定義
+    // ==========================================
+    const STORAGE_KEYS = {
+      SUBJECTS: 'pld_subjects_v2',
+      TASKS: 'pld_tasks_v2',
+      NOTES: 'pld_notes_v2',
+      ACTIVITIES: 'pld_activities_v2',
+      WEEKLY_HOURS: 'pld_weekly_hours_v2',
+      PROFILE: 'pld_profile_v2',
+      APPEARANCE: 'pld_appearance_v1',
+      POMODORO_CFG: 'pld_pomodoro_cfg_v1'
+    };
+
+    const SUBJECT_COLOR_PALETTE = [
+      { id: 'indigo', label: '靛藍', dot: 'bg-indigo-500', bar: 'bg-indigo-600', badge: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
+      { id: 'sky', label: '天藍', dot: 'bg-sky-500', bar: 'bg-sky-500', badge: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20' },
+      { id: 'emerald', label: '翠綠', dot: 'bg-emerald-500', bar: 'bg-emerald-500', badge: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
+      { id: 'amber', label: '琥珀', dot: 'bg-amber-500', bar: 'bg-amber-500', badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
+      { id: 'rose', label: '玫紅', dot: 'bg-rose-500', bar: 'bg-rose-500', badge: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
+      { id: 'purple', label: '紫羅蘭', dot: 'bg-purple-500', bar: 'bg-purple-600', badge: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' }
+    ];
+
+    const TASK_TYPES = ['作業', '專題製作', '作品集', '報告', '考試複習', '競賽', '練習', '其他'];
+
+    const COLOR_THEMES = [
+      { id: 'default', name: '經典靛藍', styleTag: '原有色系', primary: '#4f46e5', secondary: '#7c3aed', lightBg: '#f8fafc', lightSurface: '#ffffff', darkBg: '#020617', darkSurface: '#0f172a', forceTheme: null },
+      { id: 'cool', name: '靜謐冷色系', styleTag: '冷色系', primary: '#0284c7', secondary: '#0d9488', lightBg: '#f0f9ff', lightSurface: '#ffffff', darkBg: '#04121d', darkSurface: '#0a1f30', forceTheme: null },
+      { id: 'warm', name: '晨曦暖色系', styleTag: '暖色系', primary: '#ea580c', secondary: '#d97706', lightBg: '#fffaf5', lightSurface: '#ffffff', darkBg: '#180d07', darkSurface: '#26150c', forceTheme: null },
+      { id: 'morandi', name: '灰階莫蘭迪', styleTag: '莫蘭迪色系', primary: '#5c6f7e', secondary: '#8d7b88', lightBg: '#f4f3f1', lightSurface: '#fcfbfa', darkBg: '#151719', darkSurface: '#202326', forceTheme: null },
+      { id: 'pastel', name: '柔和粉嫩系', styleTag: '粉嫩色系', primary: '#db2777', secondary: '#9333ea', lightBg: '#fdf4f8', lightSurface: '#ffffff', darkBg: '#190a13', darkSurface: '#27111e', forceTheme: null },
+      { id: 'obsidian', name: '極致深色系', styleTag: '深色系', primary: '#6366f1', secondary: '#22d3ee', lightBg: '#f1f5f9', lightSurface: '#ffffff', darkBg: '#050507', darkSurface: '#111116', forceTheme: 'dark' },
+      { id: 'high-contrast', name: '銳利高對比', styleTag: '高對比色系', primary: '#1d4ed8', secondary: '#b91c1c', lightBg: '#ffffff', lightSurface: '#f8fafc', darkBg: '#000000', darkSurface: '#0f172a', forceTheme: null }
+    ];
+
+    const INITIAL_WEEKLY_HOURS = [
+      { day: 'Mon', hours: 0 },
+      { day: 'Tue', hours: 0 },
+      { day: 'Wed', hours: 0 },
+      { day: 'Thu', hours: 0 },
+      { day: 'Fri', hours: 0 },
+      { day: 'Sat', hours: 0 },
+      { day: 'Sun', hours: 0 }
+    ];
+
+    // ==========================================
+    // 2. 全域狀態 (State)
+    // ==========================================
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    const state = {
+      subjects: loadJSON(STORAGE_KEYS.SUBJECTS, []),
+      tasks: loadJSON(STORAGE_KEYS.TASKS, []),
+      notes: loadJSON(STORAGE_KEYS.NOTES, []),
+      activities: loadJSON(STORAGE_KEYS.ACTIVITIES, []),
+      weeklyHours: loadJSON(STORAGE_KEYS.WEEKLY_HOURS, INITIAL_WEEKLY_HOURS),
+      profile: loadJSON(STORAGE_KEYS.PROFILE, { name: '使用者', department: '', avatar: '' }),
+      appearance: loadJSON(STORAGE_KEYS.APPEARANCE, {
+        themeMode: 'system',
+        presetId: 'default',
+        primaryColor: '#4f46e5',
+        secondaryColor: '#7c3aed',
+        backgroundImage: '',
+        bgDisplayMode: 'cover',
+        bgOpacity: 0.35,
+        overlayOpacity: 0.78
+      }),
+      pomodoroCfg: loadJSON(STORAGE_KEYS.POMODORO_CFG, { focusMinutes: 25, breakMinutes: 5 }),
+
+      // UI 互動狀態
+      activeTab: 'dashboard',
+      selectedSubjectId: 'all',
+      globalSearch: '',
+      taskFilterSubject: 'all',
+      taskFilterStatus: 'all',
+      taskFilterDate: 'all',
+      noteFilterSubject: 'all',
+      noteFilterTag: 'all',
+      confirmClear: false,
+
+      // 番茄鐘狀態
+      pomoMode: 'focus', // 'focus' | 'break'
+      pomoSecondsLeft: 25 * 60,
+      pomoRunning: false,
+      pomoTargetSubjectId: '',
+      pomoCompletedBanner: false,
+      pomoInterval: null
+    };
+
+    state.pomoSecondsLeft = (state.pomodoroCfg.focusMinutes || 25) * 60;
+
+    function saveState(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch {
+        showToast('儲存空間已滿，建議使用較小的圖片檔案');
+      }
+    }
+
+    // ==========================================
+    // 3. 工具函式
+    // ==========================================
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getNowFormatted() {
+      const d = new Date();
+      return `${getTodayStr()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getContrastTextColor(hexColor) {
+      try {
+        const cleanHex = (hexColor || '#4f46e5').replace('#', '');
+        const fullHex = cleanHex.length === 3 ? cleanHex.split('').map(c => c + c).join('') : cleanHex;
+        const r = parseInt(fullHex.substring(0, 2), 16);
+        const g = parseInt(fullHex.substring(2, 4), 16);
+        const b = parseInt(fullHex.substring(4, 6), 16);
+        const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        return luminance > 0.62 ? '#0f172a' : '#ffffff';
+      } catch {
+        return '#ffffff';
+      }
+    }
+
+    function getSubjectStyle(colorId) {
+      return SUBJECT_COLOR_PALETTE.find(c => c.id === colorId) || SUBJECT_COLOR_PALETTE[0];
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-container');
+      const text = document.getElementById('toast-message');
+      text.textContent = msg;
+      box.classList.remove('hidden');
+      lucide.createIcons();
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3200);
+    }
+
+    function logActivity(type, text) {
+      state.activities.unshift({
+        id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        type,
+        text,
+        timestamp: getNowFormatted()
+      });
+      state.activities = state.activities.slice(0, 30);
+      saveState(STORAGE_KEYS.ACTIVITIES, state.activities);
+    }
+
+    // ==========================================
+    // 4. 全站動態主題與背景同步系統
+    // ==========================================
+    function applyAppearanceSystem() {
+      const root = document.documentElement;
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      const mode = state.appearance.themeMode || 'system';
+      const isDark = mode === 'dark' || (mode === 'system' && mediaQuery.matches);
+
+      if (isDark) root.classList.add('dark');
+      else root.classList.remove('dark');
+
+      const activePreset = COLOR_THEMES.find(t => t.id === state.appearance.presetId) || COLOR_THEMES[0];
+      const primary = state.appearance.primaryColor || '#4f46e5';
+      const secondary = state.appearance.secondaryColor || '#7c3aed';
+      const contrast = getContrastTextColor(primary);
+
+      const isCustom = state.appearance.presetId === 'custom';
+      const lightPageBg = isCustom ? `color-mix(in srgb, ${primary} 6%, #f8fafc)` : activePreset.lightBg;
+      const lightSurfaceBg = isCustom ? `color-mix(in srgb, ${primary} 2%, #ffffff)` : activePreset.lightSurface;
+      const darkPageBg = isCustom ? `color-mix(in srgb, ${primary} 10%, #020617)` : activePreset.darkBg;
+      const darkSurfaceBg = isCustom ? `color-mix(in srgb, ${primary} 12%, #0f172a)` : activePreset.darkSurface;
+
+      document.getElementById('dynamic-theme-styles').textContent = `
+        :root {
+          --accent-primary: ${primary};
+          --accent-secondary: ${secondary};
+          --accent-contrast: ${contrast};
+          --theme-page-bg: ${lightPageBg};
+          --theme-surface-bg: ${lightSurfaceBg};
+          --theme-border-color: color-mix(in srgb, ${primary} 16%, #e2e8f0);
+        }
+        .dark {
+          --theme-page-bg: ${darkPageBg};
+          --theme-surface-bg: ${darkSurfaceBg};
+          --theme-border-color: color-mix(in srgb, ${primary} 24%, #1e293b);
+        }
+        .theme-root-shell { background-color: var(--theme-page-bg) !important; }
+        .theme-root-shell aside {
+          background-color: var(--theme-surface-bg) !important;
+          border-color: var(--theme-border-color) !important;
+        }
+        .theme-root-shell header.theme-header {
+          background-color: color-mix(in srgb, var(--theme-surface-bg) 86%, transparent) !important;
+          border-color: var(--theme-border-color) !important;
+        }
+        .theme-root-shell main .bg-white,
+        .theme-root-shell .theme-card {
+          background-color: var(--theme-surface-bg) !important;
+        }
+        .dark .theme-root-shell main .dark\\:bg-slate-900,
+        .dark .theme-root-shell .theme-card {
+          background-color: var(--theme-surface-bg) !important;
+        }
+        .theme-root-shell main .border-slate-200,
+        .dark .theme-root-shell main .dark\\:border-slate-800 {
+          border-color: var(--theme-border-color) !important;
+        }
+        .theme-root-shell .bg-indigo-600 {
+          background-color: var(--accent-primary) !important;
+          color: var(--accent-contrast) !important;
+        }
+        .theme-root-shell .hover\\:bg-indigo-700:hover {
+          background-color: color-mix(in srgb, var(--accent-primary) 86%, #000000) !important;
+        }
+        .theme-root-shell .bg-purple-600 {
+          background-color: var(--accent-secondary) !important;
+        }
+        .theme-root-shell .text-indigo-600,
+        .dark .theme-root-shell .dark\\:text-indigo-400 {
+          color: var(--accent-primary) !important;
+        }
+        .theme-root-shell .bg-indigo-500\\/10 {
+          background-color: color-mix(in srgb, var(--accent-primary) 13%, transparent) !important;
+        }
+        .theme-root-shell .border-indigo-500,
+        .theme-root-shell .border-indigo-600,
+        .theme-root-shell .hover\\:border-indigo-500\\/40:hover,
+        .theme-root-shell .hover\\:border-indigo-400:hover {
+          border-color: var(--accent-primary) !important;
+        }
+        .theme-root-shell input:focus,
+        .theme-root-shell select:focus,
+        .theme-root-shell textarea:focus {
+          outline: none !important;
+          border-color: var(--accent-primary) !important;
+          box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 22%, transparent) !important;
+        }
+        .theme-root-shell input[type="range"] {
+          accent-color: var(--accent-primary) !important;
+        }
+      `;
+
+      // Brand Logo 配色
+      const logoBox = document.getElementById('brand-logo-box');
+      if (logoBox) {
+        logoBox.style.backgroundColor = primary;
+        logoBox.style.color = contrast;
+      }
+
+      // 背景圖片渲染
+      const bgWrapper = document.getElementById('custom-bg-wrapper');
+      const bgImgDiv = document.getElementById('custom-bg-image');
+      const bgOverlay = document.getElementById('custom-bg-overlay');
+      if (state.appearance.backgroundImage) {
+        bgWrapper.classList.remove('hidden');
+        const disp = state.appearance.bgDisplayMode || 'cover';
+        bgImgDiv.style.backgroundImage = `url(${state.appearance.backgroundImage})`;
+        bgImgDiv.style.backgroundRepeat = 'no-repeat';
+        bgImgDiv.style.backgroundPosition = 'center center';
+        bgImgDiv.style.backgroundSize = disp === 'fill' ? '100% 100%' : disp === 'center' ? 'auto' : 'cover';
+        bgImgDiv.style.opacity = typeof state.appearance.bgOpacity === 'number' ? state.appearance.bgOpacity : 0.35;
+        bgOverlay.style.backgroundColor = 'var(--theme-page-bg)';
+        bgOverlay.style.opacity = typeof state.appearance.overlayOpacity === 'number' ? state.appearance.overlayOpacity : 0.78;
+      } else {
+        bgWrapper.classList.add('hidden');
+      }
+
+      // ThemeToggle 按鈕圖示與文字
+      const toggleBtn = document.getElementById('theme-toggle-btn');
+      if (toggleBtn) {
+        const iconName = mode === 'light' ? 'sun' : mode === 'dark' ? 'moon' : 'monitor';
+        const iconColor = mode === 'light' ? 'text-amber-500' : mode === 'dark' ? 'text-indigo-400' : 'text-slate-500';
+        const label = mode === 'light' ? '淺色模式' : mode === 'dark' ? '深色模式' : '跟隨系統';
+        toggleBtn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 ${iconColor}"></i><span class="hidden md:inline">${label}</span>`;
+      }
+    }
+
+    function cycleThemeMode() {
+      const order = ['light', 'dark', 'system'];
+      const cur = state.appearance.themeMode || 'system';
+      state.appearance.themeMode = order[(order.indexOf(cur) + 1) % order.length];
+      saveState(STORAGE_KEYS.APPEARANCE, state.appearance);
+      renderAll();
+    }
+
+    // ==========================================
+    // 5. 渲染共用 UI (Sidebar, Header, Avatar)
+    // ==========================================
+    function renderAvatarHTML(size = 'md') {
+      const dims = size === 'sm' ? 'w-8 h-8 text-xs' : size === 'lg' ? 'w-20 h-20 text-2xl' : 'w-10 h-10 text-sm';
+      const name = (state.profile.name || '使').trim();
+      const initial = escapeHTML(name.charAt(0).toUpperCase() || '使');
+      if (state.profile.avatar) {
+        return `<img src="${state.profile.avatar}" alt="${escapeHTML(name)}" class="${dims} rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0" />`;
+      }
+      const p1 = state.appearance.primaryColor || '#4f46e5';
+      const p2 = state.appearance.secondaryColor || '#7c3aed';
+      const tc = getContrastTextColor(p1);
+      return `<div style="background: linear-gradient(135deg, ${p1}, ${p2}); color: ${tc};" class="${dims} rounded-full flex items-center justify-center font-bold shrink-0 shadow-sm">${initial}</div>`;
+    }
+
+    function renderChrome() {
+      const pendingTasks = state.tasks.filter(t => !t.completed).length;
+      const navItems = [
+        { id: 'dashboard', label: '首頁 Dashboard', icon: 'layout-dashboard', badge: null },
+        { id: 'subjects', label: '科目 Subjects', icon: 'book-open', badge: state.subjects.length || null },
+        { id: 'tasks', label: '任務 Tasks', icon: 'check-square', badge: pendingTasks || null },
+        { id: 'notes', label: '筆記 Notes', icon: 'file-text', badge: state.notes.length || null },
+        { id: 'settings', label: '設定 Settings', icon: 'settings', badge: null }
+      ];
+
+      const primary = state.appearance.primaryColor || '#4f46e5';
+      const contrast = getContrastTextColor(primary);
+
+      document.getElementById('sidebar-nav').innerHTML = navItems.map(item => {
+        const isActive = state.activeTab === item.id;
+        const activeStyle = isActive ? `background-color: ${primary}; color: ${contrast};` : '';
+        const cls = isActive
+          ? 'shadow-sm'
+          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white';
+        const badgeCls = isActive
+          ? 'bg-white/20 text-current'
+          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        return `
+          <button onclick="switchTab('${item.id}')" style="${activeStyle}" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${cls}">
+            <span class="flex items-center gap-3">
+              <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+              <span>${item.label}</span>
+            </span>
+            ${item.badge !== null ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${item.badge}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      // 使用者資訊同步
+      const userName = state.profile.name || '使用者';
+      const userDept = state.profile.department || '';
+      document.getElementById('sidebar-avatar-container').innerHTML = renderAvatarHTML('md');
+      document.getElementById('sidebar-user-name').textContent = userName;
+      document.getElementById('sidebar-user-dept').textContent = userDept || '點擊設定個人資料';
+
+      document.getElementById('header-avatar-container').innerHTML = renderAvatarHTML('sm');
+      document.getElementById('header-user-name').textContent = userName;
+      const hDept = document.getElementById('header-user-dept');
+      if (userDept) {
+        hDept.textContent = userDept;
+        hDept.classList.remove('hidden');
+      } else {
+        hDept.classList.add('hidden');
+      }
+
+      const titles = {
+        dashboard: ['學習總覽 Dashboard', '掌握今日學習進度、專注時間與學習目標'],
+        subjects: ['科目 Subjects', '管理學習科目，追蹤專屬任務、筆記與時數目標'],
+        tasks: ['任務 Tasks', '規劃課堂作業、專題製作、報告與考試排程'],
+        notes: ['筆記 Notes', '整理課堂重點、靈感與知識筆記並快速檢索'],
+        settings: ['設定 Settings', '自訂個人資料、網站配色、背景圖片與系統偏好']
+      };
+      const [tTitle, tSub] = titles[state.activeTab] || titles.dashboard;
+      document.getElementById('header-page-title').textContent = tTitle;
+      document.getElementById('header-page-subtitle').textContent = tSub;
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      toggleMobileSidebar(false);
+      renderAll();
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('mobile-sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    // ==========================================
+    // 6. 跨分類全站即時搜尋
+    // ==========================================
+    function handleGlobalSearchInput(val) {
+      state.globalSearch = val;
+      const clearBtn = document.getElementById('global-search-clear');
+      if (val) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+
+      renderGlobalSearchDropdown();
+      if (state.activeTab === 'notes') {
+        renderMainContent();
+      }
+    }
+
+    function handleGlobalSearchFocus() {
+      if (state.globalSearch.trim()) renderGlobalSearchDropdown();
+    }
+
+    function clearGlobalSearch() {
+      state.globalSearch = '';
+      document.getElementById('global-search-input').value = '';
+      document.getElementById('global-search-clear').classList.add('hidden');
+      document.getElementById('global-search-dropdown').classList.add('hidden');
+      if (state.activeTab === 'notes') renderMainContent();
+    }
+
+    function renderGlobalSearchDropdown() {
+      const dropdown = document.getElementById('global-search-dropdown');
+      const q = state.globalSearch.trim().toLowerCase();
+      if (!q) {
+        dropdown.classList.add('hidden');
+        return;
+      }
+
+      const results = [];
+
+      state.subjects.forEach(sub => {
+        const matchName = sub.name?.toLowerCase().includes(q);
+        const matchCode = sub.code?.toLowerCase().includes(q);
+        const matchDesc = sub.description?.toLowerCase().includes(q);
+        const matchSchedule = sub.schedule?.toLowerCase().includes(q);
+        if (matchName || matchCode || matchDesc || matchSchedule) {
+          const isGoalMatch = !matchName && !matchCode && matchDesc;
+          results.push({
+            category: isGoalMatch ? '學習目標' : '科目',
+            title: `${sub.code ? `[${sub.code}] ` : ''}${sub.name}`,
+            snippet: sub.description
+              ? `${sub.description}（進度 ${sub.completedHours}/${sub.targetHours}h）`
+              : `學習目標：${sub.completedHours} / ${sub.targetHours} 小時${sub.schedule ? ` · ${sub.schedule}` : ''}`,
+            onClick: `jumpToSubject('${sub.id}')`
+          });
+        }
+      });
+
+      state.tasks.forEach(task => {
+        const subName = state.subjects.find(s => s.id === task.subjectId)?.name || '';
+        const matchTitle = task.title?.toLowerCase().includes(q);
+        const matchNotes = task.notes?.toLowerCase().includes(q);
+        const matchType = task.taskType?.toLowerCase().includes(q);
+        const matchSub = subName.toLowerCase().includes(q);
+        if (matchTitle || matchNotes || matchType || matchSub) {
+          results.push({
+            category: '任務',
+            title: task.title,
+            snippet: `${task.completed ? '已完成' : '待完成'} · ${task.taskType || '任務'}${subName ? ` · ${subName}` : ''}${task.notes ? ` — ${task.notes}` : ''}`,
+            onClick: `jumpToTasks()`
+          });
+        }
+      });
+
+      state.notes.forEach(note => {
+        const subName = state.subjects.find(s => s.id === note.subjectId)?.name || '';
+        const matchTitle = note.title?.toLowerCase().includes(q);
+        const matchContent = note.content?.toLowerCase().includes(q);
+        const matchTags = (note.tags || []).some(t => t.toLowerCase().includes(q));
+        if (matchTitle || matchContent || matchTags) {
+          results.push({
+            category: '筆記',
+            title: note.title,
+            snippet: `${subName ? `[${subName}] ` : ''}${note.content.slice(0, 60)}${note.content.length > 60 ? '...' : ''}`,
+            onClick: `jumpToNote('${note.id}')`
+          });
+        }
+      });
+
+      state.activities.forEach(act => {
+        if (act.text?.toLowerCase().includes(q)) {
+          results.push({
+            category: '學習紀錄',
+            title: act.text,
+            snippet: `紀錄時間：${act.timestamp}`,
+            onClick: `jumpToDashboard()`
+          });
+        }
+      });
+
+      dropdown.classList.remove('hidden');
+      if (results.length === 0) {
+        dropdown.innerHTML = `
+          <div class="px-3 py-1.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 mb-1">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">全站搜尋結果（0 筆）</span>
+          </div>
+          <div class="py-8 px-4 text-center">
+            <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">找不到與「${escapeHTML(state.globalSearch.trim())}」相關的資料</p>
+            <p class="text-[11px] text-slate-400 mt-1">已搜尋所有科目、學習目標、任務、筆記與學習紀錄</p>
+          </div>
+        `;
+      } else {
+        dropdown.innerHTML = `
+          <div class="px-3 py-1.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 mb-1">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">全站搜尋結果（${results.length} 筆）</span>
+            <span class="text-[10px] text-slate-400">點擊項目直接前往</span>
+          </div>
+          <div class="space-y-1">
+            ${results.map(r => `
+              <button type="button" onclick="${r.onClick}" class="w-full text-left p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors flex items-start gap-2.5 group">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 mt-0.5" style="background-color: color-mix(in srgb, var(--accent-primary, #4f46e5) 14%, transparent); color: var(--accent-primary, #4f46e5);">
+                  ${escapeHTML(r.category)}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-slate-900 dark:text-white truncate group-hover:underline">${escapeHTML(r.title)}</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">${escapeHTML(r.snippet)}</p>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function jumpToSubject(subId) {
+      document.getElementById('global-search-dropdown').classList.add('hidden');
+      state.selectedSubjectId = subId;
+      switchTab('subjects');
+    }
+    function jumpToTasks() {
+      document.getElementById('global-search-dropdown').classList.add('hidden');
+      switchTab('tasks');
+    }
+    function jumpToNote(noteId) {
+      document.getElementById('global-search-dropdown').classList.add('hidden');
+      switchTab('notes');
+      openNoteViewerModal(noteId);
+    }
+    function jumpToDashboard() {
+      document.getElementById('global-search-dropdown').classList.add('hidden');
+      switchTab('dashboard');
+    }
+
+    document.addEventListener('mousedown', (e) => {
+      const wrap = document.getElementById('global-search-wrapper');
+      if (wrap && !wrap.contains(e.target)) {
+        document.getElementById('global-search-dropdown').classList.add('hidden');
+      }
+    });
+
+    // ==========================================
+    // 7. 番茄鐘計時器邏輯
+    // ==========================================
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } catch {}
+    }
+
+    function togglePomodoro() {
+      if (state.pomoRunning) {
+        clearInterval(state.pomoInterval);
+        state.pomoRunning = false;
+        renderMainContent();
+        return;
+      }
+      state.pomoRunning = true;
+      state.pomoCompletedBanner = false;
+      state.pomoInterval = setInterval(() => {
+        if (state.pomoSecondsLeft <= 1) {
+          clearInterval(state.pomoInterval);
+          state.pomoRunning = false;
+          playChime();
+          if (state.pomoMode === 'focus') {
+            const mins = state.pomodoroCfg.focusMinutes || 25;
+            recordPomodoroSession(mins, state.pomoTargetSubjectId);
+            state.pomoCompletedBanner = true;
+            state.pomoMode = 'break';
+            state.pomoSecondsLeft = (state.pomodoroCfg.breakMinutes || 5) * 60;
+          } else {
+            showToast('休息結束！準備好開始下一輪專注了嗎？');
+            state.pomoMode = 'focus';
+            state.pomoSecondsLeft = (state.pomodoroCfg.focusMinutes || 25) * 60;
+          }
+          renderAll();
+        } else {
+          state.pomoSecondsLeft -= 1;
+          updatePomodoroDigitsOnly();
+        }
+      }, 1000);
+      renderMainContent();
+    }
+
+    function updatePomodoroDigitsOnly() {
+      const display = document.getElementById('pomo-time-display');
+      const bar = document.getElementById('pomo-progress-bar');
+      if (!display) return;
+      const total = (state.pomoMode === 'focus' ? state.pomodoroCfg.focusMinutes || 25 : state.pomodoroCfg.breakMinutes || 5) * 60;
+      const pct = total > 0 ? Math.min(100, Math.max(0, ((total - state.pomoSecondsLeft) / total) * 100)) : 0;
+      const mm = String(Math.floor(state.pomoSecondsLeft / 60)).padStart(2, '0');
+      const ss = String(state.pomoSecondsLeft % 60).padStart(2, '0');
+      display.textContent = `${mm}:${ss}`;
+      if (bar) bar.style.width = `${pct}%`;
+    }
+
+    function switchPomoMode(mode) {
+      clearInterval(state.pomoInterval);
+      state.pomoRunning = false;
+      state.pomoCompletedBanner = false;
+      state.pomoMode = mode;
+      const mins = mode === 'focus' ? state.pomodoroCfg.focusMinutes || 25 : state.pomodoroCfg.breakMinutes || 5;
+      state.pomoSecondsLeft = mins * 60;
+      renderMainContent();
+    }
+
+    function resetPomodoro() {
+      clearInterval(state.pomoInterval);
+      state.pomoRunning = false;
+      state.pomoCompletedBanner = false;
+      const mins = state.pomoMode === 'focus' ? state.pomodoroCfg.focusMinutes || 25 : state.pomodoroCfg.breakMinutes || 5;
+      state.pomoSecondsLeft = mins * 60;
+      renderMainContent();
+    }
+
+    function recordPomodoroSession(minutes, subjectId) {
+      const addedHours = Number((minutes / 60).toFixed(2));
+      const todayIdx = (new Date().getDay() + 6) % 7;
+      state.weeklyHours[todayIdx].hours = Number((state.weeklyHours[todayIdx].hours + addedHours).toFixed(2));
+      saveState(STORAGE_KEYS.WEEKLY_HOURS, state.weeklyHours);
+
+      if (subjectId) {
+        const sub = state.subjects.find(s => s.id === subjectId);
+        if (sub) {
+          sub.completedHours = Number((sub.completedHours + addedHours).toFixed(2));
+          saveState(STORAGE_KEYS.SUBJECTS, state.subjects);
+        }
+      }
+      const subName = state.subjects.find(s => s.id === subjectId)?.name;
+      logActivity('pomodoro', `完成 ${minutes} 分鐘專注計時${subName ? `（${subName}）` : ''}`);
+      showToast(`專注完成！已累計 ${minutes} 分鐘學習紀錄`);
+    }
+
+    // ==========================================
+    // 8. 各頁面視圖渲染器
+    // ==========================================
+    function renderDashboardView() {
+      const today = getTodayStr();
+      const totalTasks = state.tasks.length;
+      const completedTasks = state.tasks.filter(t => t.completed).length;
+      const todayTasks = state.tasks.filter(t => t.dueDate === today);
+      const todayCompleted = todayTasks.filter(t => t.completed).length;
+      const todayPending = todayTasks.filter(t => !t.completed).length;
+      const totalWeeklyHours = Number(state.weeklyHours.reduce((a, b) => a + b.hours, 0).toFixed(1));
+      const overallProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+      const todayPct = todayTasks.length > 0 ? Math.round((todayCompleted / todayTasks.length) * 100) : 0;
+
+      // 番茄鐘 HTML
+      const totalPomoSec = (state.pomoMode === 'focus' ? state.pomodoroCfg.focusMinutes || 25 : state.pomodoroCfg.breakMinutes || 5) * 60;
+      const pomoPct = totalPomoSec > 0 ? Math.min(100, Math.max(0, ((totalPomoSec - state.pomoSecondsLeft) / totalPomoSec) * 100)) : 0;
+      const mm = String(Math.floor(state.pomoSecondsLeft / 60)).padStart(2, '0');
+      const ss = String(state.pomoSecondsLeft % 60).padStart(2, '0');
+
+      // 每週時數長條圖（純 CSS 響應式動態長條圖）
+      const maxHours = Math.max(1, ...state.weeklyHours.map(d => d.hours));
+      const todayIdx = (new Date().getDay() + 6) % 7;
+      const accentPrimary = state.appearance.primaryColor || '#4f46e5';
+
+      const chartHTML = totalWeeklyHours <= 0
+        ? `
+          <div class="flex-1 min-h-[240px] rounded-xl border border-dashed border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center p-6">
+            <div class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mb-3">
+              <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">尚無學習時數數據</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs leading-relaxed">
+              完成右側番茄鐘專注計時後，這裡將即時繪製你的每日學習時數長條圖。
+            </p>
+          </div>
+        `
+        : `
+          <div class="h-64 pt-6 pb-2 px-2 flex items-end justify-between gap-2 sm:gap-4">
+            ${state.weeklyHours.map((item, idx) => {
+              const barHeightPct = item.hours > 0 ? Math.max(8, Math.round((item.hours / maxHours) * 100)) : 4;
+              const isToday = idx === todayIdx;
+              return `
+                <div class="flex-1 flex flex-col items-center h-full justify-end group">
+                  <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1.5 opacity-85">
+                    ${item.hours > 0 ? `${item.hours}h` : '0h'}
+                  </span>
+                  <div class="w-full max-w-[38px] flex-1 flex items-end justify-center bg-slate-100/70 dark:bg-slate-800/50 rounded-xl overflow-hidden">
+                    <div
+                      class="w-full rounded-xl transition-all duration-500"
+                      style="height: ${barHeightPct}%; background-color: ${isToday ? accentPrimary : '#94a3b8'}; opacity: ${isToday ? 1 : 0.45};"
+                    ></div>
+                  </div>
+                  <span class="text-xs font-semibold mt-2 ${isToday ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'}">
+                    ${item.day}
+                  </span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+      const upcomingTasks = state.tasks.filter(t => !t.completed).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 4);
+
+      return `
+        <div class="space-y-6">
+          <!-- 4 張動態統計卡片 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">今日任務進度</span>
+                <div class="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span class="text-2xl font-bold text-slate-900 dark:text-white">${todayCompleted} / ${todayTasks.length}</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">待完成 ${todayPending} 項</span>
+              </div>
+              <div class="mt-3 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: ${todayPct}%"></div>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">本週累積專注</span>
+                <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span class="text-2xl font-bold text-slate-900 dark:text-white">${totalWeeklyHours} <span class="text-sm font-medium text-slate-500">小時</span></span>
+              </div>
+              <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                ${totalWeeklyHours > 0 ? '已同步計入番茄鐘專注時數' : '完成第一次專注後自動累計'}
+              </p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">學習科目數</span>
+                <div class="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <i data-lucide="book-open" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span class="text-2xl font-bold text-slate-900 dark:text-white">${state.subjects.length} <span class="text-sm font-medium text-slate-500">門科目</span></span>
+              </div>
+              <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">已完成任務 ${completedTasks} / ${totalTasks} 項</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">整體任務完成度</span>
+                <div class="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400">
+                  <i data-lucide="trending-up" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span class="text-2xl font-bold text-slate-900 dark:text-white">${overallProgress}%</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">(${completedTasks}/${totalTasks})</span>
+              </div>
+              <div class="mt-3 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-purple-600 rounded-full transition-all duration-500" style="width: ${overallProgress}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 中間區塊：本週學習時數圖表 + 番茄鐘 -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900 dark:text-white">本週學習時數統計</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">每日專注學習時數趨勢（小時）</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 self-start">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 本週累計 ${totalWeeklyHours}h
+                </span>
+              </div>
+              ${chartHTML}
+            </div>
+
+            <!-- 番茄鐘卡片 -->
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="clock" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                    番茄鐘專注計時
+                  </h3>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${state.pomoMode === 'focus' ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'}">
+                    ${state.pomoMode === 'focus' ? '專注模式' : '休息模式'}
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 mb-4">
+                  <button type="button" onclick="switchPomoMode('focus')" class="py-1.5 rounded-lg text-xs font-semibold transition-all ${state.pomoMode === 'focus' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'}">
+                    專注 (${state.pomodoroCfg.focusMinutes || 25}m)
+                  </button>
+                  <button type="button" onclick="switchPomoMode('break')" class="py-1.5 rounded-lg text-xs font-semibold transition-all ${state.pomoMode === 'break' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'}">
+                    休息 (${state.pomodoroCfg.breakMinutes || 5}m)
+                  </button>
+                </div>
+
+                <div class="my-4 text-center">
+                  <div id="pomo-time-display" class="text-5xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white">${mm}:${ss}</div>
+                  <div class="mt-3 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div id="pomo-progress-bar" class="h-full rounded-full transition-all duration-500 ${state.pomoMode === 'focus' ? 'bg-indigo-600' : 'bg-emerald-500'}" style="width: ${pomoPct}%"></div>
+                  </div>
+                </div>
+
+                ${state.pomoCompletedBanner ? `
+                  <div class="mb-3 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs text-center font-medium">
+                    已完成一輪專注！建議起身伸展休息。
+                  </div>
+                ` : ''}
+
+                ${state.subjects.length > 0 && state.pomoMode === 'focus' ? `
+                  <div class="mb-4">
+                    <select onchange="state.pomoTargetSubjectId = this.value" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300">
+                      <option value="">不指定科目（僅計入總學習時數）</option>
+                      ${state.subjects.map(s => `<option value="${s.id}" ${state.pomoTargetSubjectId === s.id ? 'selected' : ''}>計入科目：${escapeHTML(s.name)}</option>`).join('')}
+                    </select>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="togglePomodoro()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all">
+                  <i data-lucide="${state.pomoRunning ? 'pause' : 'play'}" class="w-4 h-4"></i>
+                  <span>${state.pomoRunning ? '暫停計時' : '開始專注'}</span>
+                </button>
+                <button type="button" onclick="resetPomodoro()" aria-label="重設計時器" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 底部 3 欄：科目目標 + 待完成任務 + 最近活動紀錄 -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 科目學習目標 -->
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="target" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                  科目學習目標
+                </h3>
+                <button onclick="switchTab('subjects')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5">
+                  管理 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              ${state.subjects.length === 0 ? `
+                <div class="flex-1 py-8 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-center flex flex-col items-center justify-center">
+                  <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">尚未設定學習目標</p>
+                  <p class="text-[11px] text-slate-400 mt-1 mb-3">建立科目後即可追蹤目標時數進度</p>
+                  <button onclick="switchTab('subjects')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-colors">建立第一個科目</button>
+                </div>
+              ` : `
+                <div class="space-y-4">
+                  ${state.subjects.slice(0, 4).map(sub => {
+                    const st = getSubjectStyle(sub.color);
+                    const pct = sub.targetHours > 0 ? Math.min(100, Math.round((sub.completedHours / sub.targetHours) * 100)) : 0;
+                    return `
+                      <div onclick="jumpToSubject('${sub.id}')" class="p-3 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-indigo-500/40 cursor-pointer transition-all">
+                        <div class="flex items-center justify-between text-xs mb-1.5">
+                          <span class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 truncate">
+                            <span class="w-2 h-2 rounded-full ${st.dot} shrink-0"></span>
+                            <span class="truncate">${escapeHTML(sub.name)}</span>
+                          </span>
+                          <span class="text-slate-500 dark:text-slate-400 font-medium shrink-0 ml-2">${sub.completedHours} / ${sub.targetHours}h (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                          <div class="h-full ${st.bar} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- 待完成任務 -->
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="check-square" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                  待完成任務
+                </h3>
+                <button onclick="switchTab('tasks')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5">
+                  全部任務 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              ${upcomingTasks.length === 0 ? `
+                <div class="flex-1 py-8 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-center flex flex-col items-center justify-center">
+                  <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">目前沒有待辦任務</p>
+                  <p class="text-[11px] text-slate-400 mt-1 mb-3">新增任務開始規劃你的學習進度</p>
+                  <button onclick="switchTab('tasks')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-colors">新增任務</button>
+                </div>
+              ` : `
+                <div class="space-y-2.5">
+                  ${upcomingTasks.map(task => {
+                    const sub = state.subjects.find(s => s.id === task.subjectId);
+                    return `
+                      <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                        <button onclick="toggleTaskComplete('${task.id}')" class="text-slate-400 hover:text-indigo-600 transition-colors shrink-0">
+                          <i data-lucide="circle" class="w-4 h-4"></i>
+                        </button>
+                        <div class="min-w-0 flex-1">
+                          <p class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">${escapeHTML(task.title)}</p>
+                          <p class="text-[11px] text-slate-400 mt-0.5 truncate">${sub ? `${escapeHTML(sub.name)} · ` : ''}截止 ${task.dueDate}</p>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- 最近活動紀錄 -->
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="activity" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                  最近學習紀錄
+                </h3>
+              </div>
+              ${state.activities.length === 0 ? `
+                <div class="flex-1 py-8 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-center flex flex-col items-center justify-center">
+                  <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">尚無學習活動紀錄</p>
+                  <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">完成第一次專注學習、任務或筆記後，這裡將呈現你的學習軌跡。</p>
+                </div>
+              ` : `
+                <div class="space-y-3 max-h-64 overflow-y-auto pr-1">
+                  ${state.activities.slice(0, 6).map(act => `
+                    <div class="flex items-start gap-2.5 text-xs">
+                      <span class="w-2 h-2 rounded-full bg-indigo-600 mt-1.5 shrink-0"></span>
+                      <div class="min-w-0 flex-1">
+                        <p class="text-slate-700 dark:text-slate-300 leading-snug">${escapeHTML(act.text)}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">${escapeHTML(act.timestamp)}</p>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==========================================
+    // 9. 科目管理頁面與 CRUD
+    // ==========================================
+    function renderSubjectsView() {
+      const activeSub = state.subjects.find(s => s.id === state.selectedSubjectId) || null;
+      const visibleSubjects = activeSub ? [activeSub] : state.subjects;
+
+      const switcherHTML = state.subjects.length === 0 ? '' : `
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button onclick="state.selectedSubjectId='all'; renderMainContent();" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border transition-all ${state.selectedSubjectId === 'all' ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-400'}">
+            全部科目 (${state.subjects.length})
+          </button>
+          ${state.subjects.map(sub => {
+            const st = getSubjectStyle(sub.color);
+            const isSel = state.selectedSubjectId === sub.id;
+            return `
+              <button onclick="state.selectedSubjectId='${sub.id}'; renderMainContent();" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border flex items-center gap-2 transition-all ${isSel ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-indigo-400'}">
+                <span class="w-2 h-2 rounded-full ${isSel ? 'bg-white' : st.dot}"></span>
+                <span>${escapeHTML(sub.name)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      if (state.subjects.length === 0) {
+        return `
+          <div class="space-y-6">
+            <div class="flex justify-end">
+              <button onclick="openSubjectModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm">
+                <i data-lucide="plus" class="w-4 h-4"></i><span>新增學習科目</span>
+              </button>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="book-open" class="w-6 h-6"></i>
+              </div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">建立你的第一個學習科目</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-md mx-auto leading-relaxed">
+                你可以自由新增修習課程、檢定目標或自學主題，並為每個科目設定專屬色彩標籤與目標學習時數。
+              </p>
+              <button onclick="openSubjectModal()" class="mt-5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-2">
+                <i data-lucide="plus" class="w-4 h-4"></i> 立即新增科目
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      const subTasks = activeSub ? state.tasks.filter(t => t.subjectId === activeSub.id) : [];
+      const subNotes = activeSub ? state.notes.filter(n => n.subjectId === activeSub.id) : [];
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            ${switcherHTML}
+            <button onclick="openSubjectModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i><span>新增學習科目</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            ${visibleSubjects.map(sub => {
+              const st = getSubjectStyle(sub.color);
+              const pct = sub.targetHours > 0 ? Math.min(100, Math.round((sub.completedHours / sub.targetHours) * 100)) : 0;
+              const tCount = state.tasks.filter(t => t.subjectId === sub.id).length;
+              const nCount = state.notes.filter(n => n.subjectId === sub.id).length;
+              return `
+                <div onclick="state.selectedSubjectId='${sub.id}'; renderMainContent();" class="bg-white dark:bg-slate-900 p-6 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${state.selectedSubjectId === sub.id ? 'border-indigo-500 shadow-md' : 'border-slate-200 dark:border-slate-800 hover:border-indigo-400'}">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-3 h-3 rounded-full ${st.dot} shrink-0"></span>
+                        <div class="min-w-0">
+                          <h4 class="text-base font-bold text-slate-900 dark:text-white truncate">${escapeHTML(sub.name)}</h4>
+                          ${sub.code ? `<span class="text-[11px] font-medium text-slate-400">${escapeHTML(sub.code)}</span>` : ''}
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                        <button onclick="openSubjectModal('${sub.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800" title="編輯科目">
+                          <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteSubject('${sub.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800" title="刪除科目">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+                    ${sub.description ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-3 line-clamp-2 leading-relaxed">${escapeHTML(sub.description)}</p>` : ''}
+                    ${sub.schedule ? `<div class="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300"><i data-lucide="calendar" class="w-3 h-3"></i> ${escapeHTML(sub.schedule)}</div>` : ''}
+                  </div>
+
+                  <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                      <span class="text-slate-500 dark:text-slate-400">目標時數進度</span>
+                      <span class="font-bold text-slate-800 dark:text-slate-200">${sub.completedHours} / ${sub.targetHours}h (${pct}%)</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div class="h-full ${st.bar} rounded-full" style="width: ${pct}%"></div>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                      <span>關聯任務：${tCount} 項</span>
+                      <span>相關筆記：${nCount} 篇</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          ${activeSub ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+              <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                  <i data-lucide="check-square" class="w-4 h-4 text-indigo-600"></i>
+                  「${escapeHTML(activeSub.name)}」對應任務（${subTasks.length}）
+                </h4>
+                ${subTasks.length === 0 ? `<p class="text-xs text-slate-400 py-6 text-center border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">此科目目前尚無關聯任務</p>` : `
+                  <div class="space-y-2.5">
+                    ${subTasks.map(t => `
+                      <div class="flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <button onclick="toggleTaskComplete('${t.id}')" class="flex items-center gap-2.5 text-left min-w-0">
+                          <i data-lucide="${t.completed ? 'check-circle-2' : 'circle'}" class="w-4 h-4 ${t.completed ? 'text-emerald-500' : 'text-slate-400'} shrink-0"></i>
+                          <span class="text-xs font-medium truncate ${t.completed ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-200'}">${escapeHTML(t.title)}</span>
+                        </button>
+                        <span class="text-[11px] text-slate-400 shrink-0 ml-2">${t.dueDate}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                  <i data-lucide="file-text" class="w-4 h-4 text-indigo-600"></i>
+                  「${escapeHTML(activeSub.name)}」學習筆記（${subNotes.length}）
+                </h4>
+                ${subNotes.length === 0 ? `<p class="text-xs text-slate-400 py-6 text-center border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">此科目目前尚無學習筆記</p>` : `
+                  <div class="space-y-2.5">
+                    ${subNotes.map(n => `
+                      <div onclick="openNoteViewerModal('${n.id}')" class="p-3 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-indigo-400 cursor-pointer">
+                        <div class="flex items-center justify-between">
+                          <p class="text-xs font-bold text-slate-800 dark:text-slate-200">${escapeHTML(n.title)}</p>
+                          <span class="text-[10px] text-slate-400">${n.updatedAt}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">${escapeHTML(n.content)}</p>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    let selectedModalColor = 'indigo';
+    function openSubjectModal(editId = null) {
+      const sub = editId ? state.subjects.find(s => s.id === editId) : null;
+      selectedModalColor = sub ? sub.color : 'indigo';
+      openModal(sub ? '編輯學習科目' : '新增學習科目', `
+        <form onsubmit="handleSubjectSubmit(event, '${editId || ''}')" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">科目名稱 *</label>
+              <input id="sub-name" type="text" required value="${escapeHTML(sub?.name || '')}" placeholder="例如：資料結構、經濟學、日文檢定..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">課程代碼</label>
+              <input id="sub-code" type="text" value="${escapeHTML(sub?.code || '')}" placeholder="選填，如 CS101" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">識別色彩標籤</label>
+            <div id="sub-color-picker" class="flex flex-wrap gap-2">
+              ${SUBJECT_COLOR_PALETTE.map(c => `
+                <button type="button" onclick="selectSubjectModalColor('${c.id}')" data-color="${c.id}" class="sub-color-opt px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-2 transition-all ${selectedModalColor === c.id ? 'border-indigo-600 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'}">
+                  <span class="w-2.5 h-2.5 rounded-full ${c.dot}"></span>${c.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">目標學習時數（小時）</label>
+              <input id="sub-target" type="number" min="1" max="1000" value="${sub?.targetHours || 20}" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">已累積時數（小時）</label>
+              <input id="sub-completed" type="number" min="0" step="0.1" value="${sub?.completedHours || 0}" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">上課時間 / 排程（選填）</label>
+            <input id="sub-schedule" type="text" value="${escapeHTML(sub?.schedule || '')}" placeholder="例如：每週二、四 10:00 - 12:00" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">學習目標與課程說明（選填）</label>
+            <textarea id="sub-desc" rows="2" placeholder="寫下這門科目的學習重點或學期目標..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">${escapeHTML(sub?.description || '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">取消</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">${sub ? '儲存變更' : '建立科目'}</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function selectSubjectModalColor(colorId) {
+      selectedModalColor = colorId;
+      document.querySelectorAll('.sub-color-opt').forEach(btn => {
+        const isMatch = btn.dataset.color === colorId;
+        btn.className = `sub-color-opt px-3 py-1.5 rounded-xl text-xs font-medium border flex items-center gap-2 transition-all ${isMatch ? 'border-indigo-600 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'}`;
+      });
+    }
+
+    function handleSubjectSubmit(e, editId) {
+      e.preventDefault();
+      const name = document.getElementById('sub-name').value.trim();
+      if (!name) return;
+      const payload = {
+        name,
+        code: document.getElementById('sub-code').value.trim(),
+        color: selectedModalColor,
+        targetHours: Math.max(1, Number(document.getElementById('sub-target').value) || 20),
+        completedHours: Math.max(0, Number(document.getElementById('sub-completed').value) || 0),
+        schedule: document.getElementById('sub-schedule').value.trim(),
+        description: document.getElementById('sub-desc').value.trim()
+      };
+      if (editId) {
+        state.subjects = state.subjects.map(s => s.id === editId ? { ...s, ...payload } : s);
+        logActivity('subject', `更新科目「${name}」資訊`);
+        showToast('科目資訊已更新');
+      } else {
+        const newSub = { id: `sub_${Date.now()}`, ...payload };
+        state.subjects.push(newSub);
+        state.selectedSubjectId = newSub.id;
+        logActivity('subject', `新增學習科目「${name}」`);
+        showToast(`已新增科目：${name}`);
+      }
+      saveState(STORAGE_KEYS.SUBJECTS, state.subjects);
+      closeModal();
+      renderAll();
+    }
+
+    function deleteSubject(id) {
+      const target = state.subjects.find(s => s.id === id);
+      state.subjects = state.subjects.filter(s => s.id !== id);
+      if (state.selectedSubjectId === id) state.selectedSubjectId = 'all';
+      saveState(STORAGE_KEYS.SUBJECTS, state.subjects);
+      if (target) {
+        logActivity('subject', `刪除科目「${target.name}」`);
+        showToast(`已刪除科目：${target.name}`);
+      }
+      renderAll();
+    }
+
+    // ==========================================
+    // 10. 任務管理頁面與 CRUD
+    // ==========================================
+    function renderTasksView() {
+      const today = getTodayStr();
+      const filtered = state.tasks.filter(t => {
+        if (state.taskFilterSubject !== 'all' && t.subjectId !== state.taskFilterSubject) return false;
+        if (state.taskFilterStatus === 'pending' && t.completed) return false;
+        if (state.taskFilterStatus === 'completed' && !t.completed) return false;
+        if (state.taskFilterDate === 'today' && t.dueDate !== today) return false;
+        if (state.taskFilterDate === 'overdue' && (t.completed || t.dueDate >= today)) return false;
+        return true;
+      });
+
+      const doneCount = state.tasks.filter(t => t.completed).length;
+      const pct = state.tasks.length > 0 ? Math.round((doneCount / state.tasks.length) * 100) : 0;
+
+      const priorityMap = {
+        high: { label: '高優先', cls: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
+        medium: { label: '中優先', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
+        low: { label: '低優先', cls: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20' }
+      };
+
+      return `
+        <div class="space-y-6">
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex-1">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <span class="font-bold text-slate-800 dark:text-slate-200">任務完成比例（${doneCount} / ${state.tasks.length}）</span>
+                  <span class="font-bold text-indigo-600 dark:text-indigo-400">${pct}%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                </div>
+              </div>
+              <button onclick="openTaskModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shrink-0">
+                <i data-lucide="plus" class="w-4 h-4"></i><span>新增任務</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <select onchange="state.taskFilterSubject=this.value; renderMainContent();" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                <option value="all" ${state.taskFilterSubject === 'all' ? 'selected' : ''}>所有科目</option>
+                ${state.subjects.map(s => `<option value="${s.id}" ${state.taskFilterSubject === s.id ? 'selected' : ''}>${escapeHTML(s.name)}</option>`).join('')}
+              </select>
+              <select onchange="state.taskFilterStatus=this.value; renderMainContent();" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                <option value="all" ${state.taskFilterStatus === 'all' ? 'selected' : ''}>所有完成狀態</option>
+                <option value="pending" ${state.taskFilterStatus === 'pending' ? 'selected' : ''}>待完成</option>
+                <option value="completed" ${state.taskFilterStatus === 'completed' ? 'selected' : ''}>已完成</option>
+              </select>
+              <select onchange="state.taskFilterDate=this.value; renderMainContent();" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                <option value="all" ${state.taskFilterDate === 'all' ? 'selected' : ''}>所有截止日期</option>
+                <option value="today" ${state.taskFilterDate === 'today' ? 'selected' : ''}>今日到期 (${today})</option>
+                <option value="overdue" ${state.taskFilterDate === 'overdue' ? 'selected' : ''}>已逾期未完成</option>
+              </select>
+            </div>
+          </div>
+
+          ${filtered.length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="check-square" class="w-6 h-6"></i>
+              </div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">${state.tasks.length === 0 ? '目前沒有待辦任務' : '沒有符合篩選條件的任務'}</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-md mx-auto">
+                ${state.tasks.length === 0 ? '建立你的第一項學習任務、作業或專題進度，隨時掌握截止日期與完成狀態。' : '嘗試切換其他科目、狀態或日期篩選條件。'}
+              </p>
+              <button onclick="openTaskModal()" class="mt-5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-2">
+                <i data-lucide="plus" class="w-4 h-4"></i> 新增任務
+              </button>
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${filtered.map(task => {
+                const sub = state.subjects.find(s => s.id === task.subjectId);
+                const subStyle = sub ? getSubjectStyle(sub.color) : null;
+                const pInfo = priorityMap[task.priority] || priorityMap.medium;
+                return `
+                  <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${task.completed ? 'border-slate-100 dark:border-slate-800/60 opacity-75' : 'border-slate-200 dark:border-slate-800 hover:border-indigo-400'}">
+                    <div class="flex items-start gap-3 min-w-0">
+                      <button onclick="toggleTaskComplete('${task.id}')" class="mt-0.5 text-slate-400 hover:text-indigo-600 transition-colors shrink-0">
+                        <i data-lucide="${task.completed ? 'check-circle-2' : 'circle'}" class="w-5 h-5 ${task.completed ? 'text-emerald-500' : ''}"></i>
+                      </button>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <h4 class="text-sm font-bold ${task.completed ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}">${escapeHTML(task.title)}</h4>
+                          ${task.taskType ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">${escapeHTML(task.taskType)}</span>` : ''}
+                          <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${pInfo.cls}">${pInfo.label}</span>
+                        </div>
+                        ${task.notes ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">${escapeHTML(task.notes)}</p>` : ''}
+                        <div class="flex flex-wrap items-center gap-3 mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                          ${sub ? `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border ${subStyle.badge}"><span class="w-1.5 h-1.5 rounded-full ${subStyle.dot}"></span>${escapeHTML(sub.name)}</span>` : ''}
+                          <span class="inline-flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i> 截止：${task.dueDate}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1 self-end sm:self-center shrink-0">
+                      <button onclick="openTaskModal('${task.id}')" class="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800" title="編輯任務">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                      </button>
+                      <button onclick="deleteTask('${task.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800" title="刪除任務">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function openTaskModal(editId = null) {
+      const task = editId ? state.tasks.find(t => t.id === editId) : null;
+      const defaultSub = task ? task.subjectId : (state.subjects[0]?.id || '');
+      openModal(task ? '編輯任務' : '新增學習任務', `
+        <form onsubmit="handleTaskSubmit(event, '${editId || ''}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">任務名稱 *</label>
+            <input id="task-title" type="text" required value="${escapeHTML(task?.title || '')}" placeholder="輸入作業、報告或複習項目名稱..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">所屬科目</label>
+              <select id="task-subject" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                <option value="">未分類科目</option>
+                ${state.subjects.map(s => `<option value="${s.id}" ${defaultSub === s.id ? 'selected' : ''}>${escapeHTML(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">任務類型</label>
+              <select id="task-type" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                ${TASK_TYPES.map(tp => `<option value="${tp}" ${(task?.taskType || '作業') === tp ? 'selected' : ''}>${tp}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">截止日期</label>
+              <input id="task-due" type="date" value="${task?.dueDate || getTodayStr()}" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">優先級</label>
+              <select id="task-priority" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                <option value="high" ${task?.priority === 'high' ? 'selected' : ''}>高優先</option>
+                <option value="medium" ${(task?.priority || 'medium') === 'medium' ? 'selected' : ''}>中優先</option>
+                <option value="low" ${task?.priority === 'low' ? 'selected' : ''}>低優先</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">備註說明（選填）</label>
+            <textarea id="task-notes" rows="2" placeholder="補充繳交格式、參考資料或執行細節..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">${escapeHTML(task?.notes || '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">取消</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">${task ? '儲存變更' : '新增任務'}</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function handleTaskSubmit(e, editId) {
+      e.preventDefault();
+      const title = document.getElementById('task-title').value.trim();
+      if (!title) return;
+      const payload = {
+        title,
+        subjectId: document.getElementById('task-subject').value,
+        taskType: document.getElementById('task-type').value,
+        dueDate: document.getElementById('task-due').value || getTodayStr(),
+        priority: document.getElementById('task-priority').value,
+        notes: document.getElementById('task-notes').value.trim()
+      };
+      if (editId) {
+        state.tasks = state.tasks.map(t => t.id === editId ? { ...t, ...payload } : t);
+        showToast('任務已更新');
+      } else {
+        state.tasks.unshift({ id: `task_${Date.now()}`, ...payload, completed: false, createdAt: getTodayStr() });
+        logActivity('task', `新增任務「${title}」`);
+        showToast('已新增學習任務');
+      }
+      saveState(STORAGE_KEYS.TASKS, state.tasks);
+      closeModal();
+      renderAll();
+    }
+
+    function toggleTaskComplete(id) {
+      state.tasks = state.tasks.map(t => {
+        if (t.id !== id) return t;
+        const next = !t.completed;
+        if (next) {
+          logActivity('task', `完成任務「${t.title}」`);
+          showToast(`已完成：${t.title}`);
+        }
+        return { ...t, completed: next };
+      });
+      saveState(STORAGE_KEYS.TASKS, state.tasks);
+      renderAll();
+    }
+
+    function deleteTask(id) {
+      const target = state.tasks.find(t => t.id === id);
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      saveState(STORAGE_KEYS.TASKS, state.tasks);
+      if (target) {
+        logActivity('task', `刪除任務「${target.title}」`);
+        showToast('已刪除任務');
+      }
+      renderAll();
+    }
+
+    // ==========================================
+    // 11. 筆記管理與檢索頁面
+    // ==========================================
+    function renderNotesView() {
+      const allTags = Array.from(new Set(state.notes.flatMap(n => n.tags || [])));
+      const q = state.globalSearch.trim().toLowerCase();
+
+      const filtered = state.notes.filter(n => {
+        if (state.noteFilterSubject !== 'all' && n.subjectId !== state.noteFilterSubject) return false;
+        if (state.noteFilterTag !== 'all' && !(n.tags || []).includes(state.noteFilterTag)) return false;
+        if (q) {
+          const mT = n.title.toLowerCase().includes(q);
+          const mC = n.content.toLowerCase().includes(q);
+          const mG = (n.tags || []).some(t => t.toLowerCase().includes(q));
+          if (!mT && !mC && !mG) return false;
+        }
+        return true;
+      });
+
+      return `
+        <div class="space-y-6">
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input
+                  type="text"
+                  value="${escapeHTML(state.globalSearch)}"
+                  oninput="state.globalSearch=this.value; document.getElementById('global-search-input').value=this.value; renderMainContent();"
+                  placeholder="搜尋筆記標題、正文內容或標籤..."
+                  class="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+                />
+              </div>
+              <button onclick="openNoteEditorModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shrink-0">
+                <i data-lucide="plus" class="w-4 h-4"></i><span>新增學習筆記</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <select onchange="state.noteFilterSubject=this.value; renderMainContent();" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                <option value="all" ${state.noteFilterSubject === 'all' ? 'selected' : ''}>所有科目分類</option>
+                ${state.subjects.map(s => `<option value="${s.id}" ${state.noteFilterSubject === s.id ? 'selected' : ''}>${escapeHTML(s.name)}</option>`).join('')}
+              </select>
+              <select onchange="state.noteFilterTag=this.value; renderMainContent();" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                <option value="all" ${state.noteFilterTag === 'all' ? 'selected' : ''}>所有標籤 (${allTags.length})</option>
+                ${allTags.map(tag => `<option value="${escapeHTML(tag)}" ${state.noteFilterTag === tag ? 'selected' : ''}>#${escapeHTML(tag)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          ${filtered.length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="file-text" class="w-6 h-6"></i>
+              </div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">${state.notes.length === 0 ? '開始建立你的第一份筆記' : '找不到符合條件的筆記'}</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-md mx-auto">
+                ${state.notes.length === 0 ? '記錄課堂重點、讀書心得與靈感筆記，並透過標籤與關鍵字隨時快速檢索。' : '嘗試調整搜尋關鍵字、科目或標籤篩選條件。'}
+              </p>
+              <button onclick="openNoteEditorModal()" class="mt-5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-2">
+                <i data-lucide="plus" class="w-4 h-4"></i> 新增筆記
+              </button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              ${filtered.map(note => {
+                const sub = state.subjects.find(s => s.id === note.subjectId);
+                const subStyle = sub ? getSubjectStyle(sub.color) : null;
+                return `
+                  <div onclick="openNoteViewerModal('${note.id}')" class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 transition-all cursor-pointer flex flex-col justify-between shadow-sm">
+                    <div>
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          ${sub ? `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-semibold border mb-2 ${subStyle.badge}"><span class="w-1.5 h-1.5 rounded-full ${subStyle.dot}"></span>${escapeHTML(sub.name)}</span>` : ''}
+                          <h4 class="text-sm font-bold text-slate-900 dark:text-white line-clamp-1">${escapeHTML(note.title)}</h4>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                          <button onclick="openNoteEditorModal('${note.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800" title="編輯筆記">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <button onclick="deleteNote('${note.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800" title="刪除筆記">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                      </div>
+                      <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-3 leading-relaxed whitespace-pre-line">${escapeHTML(note.content)}</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                      <div class="flex flex-wrap gap-1 overflow-hidden">
+                        ${(note.tags && note.tags.length > 0)
+                          ? note.tags.slice(0, 3).map(t => `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-medium text-slate-600 dark:text-slate-300">#${escapeHTML(t)}</span>`).join('')
+                          : '<span class="text-[10px] text-slate-400">無標籤</span>'}
+                      </div>
+                      <span class="text-[10px] text-slate-400 shrink-0">${note.updatedAt}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function openNoteEditorModal(editId = null) {
+      const note = editId ? state.notes.find(n => n.id === editId) : null;
+      const defaultSub = note ? note.subjectId : (state.subjects[0]?.id || '');
+      const suggested = ['課堂重點', '靈感紀錄', '概念整理', '參考資料', '操作技巧'];
+      openModal(note ? '編輯學習筆記' : '新增學習筆記', `
+        <form onsubmit="handleNoteSubmit(event, '${editId || ''}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">筆記標題 *</label>
+            <input id="note-title" type="text" required value="${escapeHTML(note?.title || '')}" placeholder="輸入筆記主題標題..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">所屬科目</label>
+              <select id="note-subject" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                <option value="">未指定科目</option>
+                ${state.subjects.map(s => `<option value="${s.id}" ${defaultSub === s.id ? 'selected' : ''}>${escapeHTML(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">標籤（以逗號分隔）</label>
+              <input id="note-tags" type="text" value="${escapeHTML((note?.tags || []).join(', '))}" placeholder="例如：課堂重點, 期中考" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] text-slate-400">快速加入標籤：</span>
+            ${suggested.map(t => `<button type="button" onclick="appendNoteTag('${t}')" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/10 hover:text-indigo-600 text-[10px] font-medium text-slate-600 dark:text-slate-300">+${t}</button>`).join('')}
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">筆記內容 *</label>
+            <textarea id="note-content" rows="7" required placeholder="在此撰寫詳細筆記內容、重點摘要或學習心得..." class="w-full px-3 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 leading-relaxed">${escapeHTML(note?.content || '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">取消</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">儲存筆記</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function appendNoteTag(tag) {
+      const inp = document.getElementById('note-tags');
+      const cur = inp.value.split(/[,，、\s]+/).map(t => t.trim()).filter(Boolean);
+      if (!cur.includes(tag)) {
+        inp.value = [...cur, tag].join(', ');
+      }
+    }
+
+    function handleNoteSubmit(e, editId) {
+      e.preventDefault();
+      const title = document.getElementById('note-title').value.trim();
+      const content = document.getElementById('note-content').value.trim();
+      if (!title || !content) return;
+      const tags = Array.from(new Set(
+        document.getElementById('note-tags').value.split(/[,，、\s]+/).map(t => t.replace(/^#/, '').trim()).filter(Boolean)
+      ));
+      const payload = {
+        title,
+        subjectId: document.getElementById('note-subject').value,
+        tags,
+        content,
+        updatedAt: getTodayStr()
+      };
+      if (editId) {
+        state.notes = state.notes.map(n => n.id === editId ? { ...n, ...payload } : n);
+        logActivity('note', `編輯筆記「${title}」`);
+        showToast('筆記已更新');
+      } else {
+        state.notes.unshift({ id: `note_${Date.now()}`, ...payload });
+        logActivity('note', `建立學習筆記「${title}」`);
+        showToast('已儲存新筆記');
+      }
+      saveState(STORAGE_KEYS.NOTES, state.notes);
+      closeModal();
+      renderAll();
+    }
+
+    function openNoteViewerModal(noteId) {
+      const note = state.notes.find(n => n.id === noteId);
+      if (!note) return;
+      const sub = state.subjects.find(s => s.id === note.subjectId);
+      const st = sub ? getSubjectStyle(sub.color) : null;
+      openModal(note.title, `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex flex-wrap items-center gap-2">
+              ${sub ? `<span class="px-2.5 py-0.5 rounded-md text-xs font-semibold border ${st.badge}">${escapeHTML(sub.name)}</span>` : ''}
+              ${(note.tags || []).map(t => `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300">#${escapeHTML(t)}</span>`).join('')}
+            </div>
+            <span class="text-[11px] text-slate-400">更新於 ${note.updatedAt}</span>
+          </div>
+          <div class="text-xs text-slate-700 dark:text-slate-200 whitespace-pre-wrap leading-relaxed min-h-[140px]">${escapeHTML(note.content)}</div>
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="openNoteEditorModal('${note.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> 編輯此筆記
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function deleteNote(id) {
+      const target = state.notes.find(n => n.id === id);
+      state.notes = state.notes.filter(n => n.id !== id);
+      saveState(STORAGE_KEYS.NOTES, state.notes);
+      if (target) {
+        logActivity('note', `刪除筆記「${target.title}」`);
+        showToast('已刪除筆記');
+      }
+      renderAll();
+    }
+
+    // ==========================================
+    // 12. 個人化與外觀設定頁面
+    // ==========================================
+    function renderSettingsView() {
+      const curMode = state.appearance.themeMode || 'system';
+      return `
+        <div class="space-y-6 max-w-4xl">
+          <!-- 1. 個人資料設定 -->
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-5">
+              <i data-lucide="user" class="w-4 h-4 text-indigo-600"></i>
+              個人資料設定
+            </h3>
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6 pb-6 border-b border-slate-100 dark:border-slate-800">
+              ${renderAvatarHTML('lg')}
+              <div class="space-y-2.5">
+                <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">自訂個人頭像（支援 JPG、PNG、WEBP）</p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <input id="avatar-file-input" type="file" accept="image/jpeg,image/png,image/webp" onchange="handleAvatarFileChange(event)" class="hidden" />
+                  <button type="button" onclick="document.getElementById('avatar-file-input').click()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> 上傳頭像圖片
+                  </button>
+                  ${state.profile.avatar ? `
+                    <button type="button" onclick="resetAvatarImage()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                      恢復預設頭像
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+
+            <form onsubmit="handleProfileSave(event)" class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">顯示名稱</label>
+                <input id="profile-name-input" type="text" value="${escapeHTML(state.profile.name || '使用者')}" placeholder="輸入你的名稱（預設：使用者）" class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">科系 / 學習領域（選填，不限專業）</label>
+                <input id="profile-dept-input" type="text" value="${escapeHTML(state.profile.department || '')}" placeholder="自由輸入科系、學校或自學領域（可留白）" class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+              </div>
+              <div class="sm:col-span-2 flex justify-end">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">儲存個人資料</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- 2. 主題配色與深淺模式 -->
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="palette" class="w-4 h-4 text-indigo-600"></i>
+                網站主題配色與深淺模式
+              </h3>
+              <div class="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start">
+                ${[
+                  { id: 'light', label: '淺色', icon: 'sun' },
+                  { id: 'dark', label: '深色', icon: 'moon' },
+                  { id: 'system', label: '系統', icon: 'monitor' }
+                ].map(m => `
+                  <button type="button" onclick="setThemeMode('${m.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${curMode === m.id ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'}">
+                    <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i> ${m.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              ${COLOR_THEMES.map(preset => {
+                const isSel = state.appearance.presetId === preset.id;
+                return `
+                  <button type="button" onclick="applyPresetColor('${preset.id}')" class="p-3.5 rounded-xl border text-left transition-all flex items-center justify-between ${isSel ? 'border-indigo-600 bg-indigo-500/10' : 'border-slate-200 dark:border-slate-800 hover:border-indigo-400'}">
+                    <div>
+                      <p class="text-xs font-bold text-slate-900 dark:text-white">${preset.name}</p>
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${preset.styleTag}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-4 h-4 rounded-full border border-white shadow-xs" style="background-color: ${preset.primary}"></span>
+                      <span class="w-4 h-4 rounded-full border border-white shadow-xs" style="background-color: ${preset.secondary}"></span>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex flex-wrap items-center gap-5">
+                <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input type="color" value="${state.appearance.primaryColor || '#4f46e5'}" onchange="setCustomColor('primaryColor', this.value)" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent" />
+                  <span>自訂主要顏色</span>
+                </label>
+                <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input type="color" value="${state.appearance.secondaryColor || '#7c3aed'}" onchange="setCustomColor('secondaryColor', this.value)" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent" />
+                  <span>自訂輔助顏色</span>
+                </label>
+              </div>
+              <button type="button" onclick="applyPresetColor('default')" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 self-start">
+                恢復預設配色
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. 自訂背景圖片與遮罩 -->
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="image" class="w-4 h-4 text-indigo-600"></i>
+                  自訂網站背景圖片
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">上傳個人桌布並調整顯示模式與遮罩透明度，維持介面清晰易讀</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="bg-file-input" type="file" accept="image/jpeg,image/png,image/webp" onchange="handleBgFileChange(event)" class="hidden" />
+                <button type="button" onclick="document.getElementById('bg-file-input').click()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> 上傳背景圖
+                </button>
+                ${state.appearance.backgroundImage ? `
+                  <button type="button" onclick="resetBgImage()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    恢復預設背景
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            ${state.appearance.backgroundImage ? `
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">顯示方式</label>
+                  <select onchange="updateBgSetting('bgDisplayMode', this.value)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                    <option value="cover" ${(state.appearance.bgDisplayMode || 'cover') === 'cover' ? 'selected' : ''}>滿版裁切 (Cover)</option>
+                    <option value="fill" ${state.appearance.bgDisplayMode === 'fill' ? 'selected' : ''}>填滿拉伸 (Fill)</option>
+                    <option value="center" ${state.appearance.bgDisplayMode === 'center' ? 'selected' : ''}>原始置中 (Center)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">圖片透明度：${Math.round((state.appearance.bgOpacity ?? 0.35) * 100)}%</label>
+                  <input type="range" min="0.1" max="1" step="0.05" value="${state.appearance.bgOpacity ?? 0.35}" oninput="updateBgSetting('bgOpacity', Number(this.value))" class="w-full" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">易讀性遮罩強度：${Math.round((state.appearance.overlayOpacity ?? 0.78) * 100)}%</label>
+                  <input type="range" min="0.2" max="0.95" step="0.05" value="${state.appearance.overlayOpacity ?? 0.78}" oninput="updateBgSetting('overlayOpacity', Number(this.value))" class="w-full" />
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- 4. 番茄鐘與資料備份管理 -->
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-indigo-600"></i>
+              番茄鐘與資料備份管理
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">專注時長（分鐘）</label>
+                <input type="number" min="1" max="120" value="${state.pomodoroCfg.focusMinutes || 25}" onchange="updatePomoCfg('focusMinutes', this.value)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">休息時長（分鐘）</label>
+                <input type="number" min="1" max="60" value="${state.pomodoroCfg.breakMinutes || 5}" onchange="updatePomoCfg('breakMinutes', this.value)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950" />
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <button type="button" onclick="exportBackupJson()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> 匯出 JSON 學習資料備份
+              </button>
+              ${!state.confirmClear ? `
+                <button type="button" onclick="state.confirmClear=true; renderMainContent();" class="px-4 py-2 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-xs font-semibold flex items-center gap-2">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> 清空所有學習資料
+                </button>
+              ` : `
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-rose-600 font-semibold">確定清空全部科目、任務與筆記？</span>
+                  <button type="button" onclick="executeResetAllData()" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">確認清空</button>
+                  <button type="button" onclick="state.confirmClear=false; renderMainContent();" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">取消</button>
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleProfileSave(e) {
+      e.preventDefault();
+      state.profile.name = document.getElementById('profile-name-input').value.trim() || '使用者';
+      state.profile.department = document.getElementById('profile-dept-input').value.trim();
+      saveState(STORAGE_KEYS.PROFILE, state.profile);
+      showToast('個人資料已儲存並同步更新');
+      renderAll();
+    }
+
+    function handleAvatarFileChange(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        showToast('請上傳 JPG、PNG 或 WEBP 格式的圖片');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxDim = 256;
+          let w = img.width, h = img.height;
+          if (w > h && w > maxDim) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else if (h > maxDim) { w = Math.round((w * maxDim) / h); h = maxDim; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          state.profile.avatar = canvas.toDataURL('image/webp', 0.85);
+          saveState(STORAGE_KEYS.PROFILE, state.profile);
+          showToast('個人頭像已更新');
+          renderAll();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetAvatarImage() {
+      state.profile.avatar = '';
+      saveState(STORAGE_KEYS.PROFILE, state.profile);
+      showToast('已恢復預設頭像');
+      renderAll();
+    }
+
+    function handleBgFileChange(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        showToast('請上傳 JPG、PNG 或 WEBP 格式的圖片');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 1600;
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          state.appearance.backgroundImage = canvas.toDataURL('image/jpeg', 0.78);
+          saveState(STORAGE_KEYS.APPEARANCE, state.appearance);
+          showToast('自訂背景圖片已套用');
+          renderAll();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetBgImage() {
+      state.appearance.backgroundImage = '';
+      saveState(STORAGE_KEYS.APPEARANCE, state.appearance);
+      showToast('已恢復預設純色背景');
+      renderAll();
+    }
+
+    function updateBgSetting(key, val) {
+      state.appearance[key] = val;
+      saveState(STORAGE_KEYS.APPEARANCE, state.appearance);
+      applyAppearanceSystem();
+    }
+
+    function setThemeMode(mode) {
+      state.appearance.themeMode = mode;
+      saveState(STORAGE_KEYS.APPEARANCE, state.appearance);
+      renderAll();
+    }
+
+    function applyPresetColor(presetId) {
+      const preset = COLOR_THEMES.find(t => t.id === presetId) || COLOR_THEMES[0];
+      state.appearance.presetId = preset.id;
+      state.appearance.primaryColor = preset.primary;
+      state.appearance.secondaryColor = preset.secondary;
+      if (preset.forceTheme) state.appearance.themeMode = preset.forceTheme;
+      saveState(STORAGE_KEYS.APPEARANCE, state.appearance);
+      showToast(`已切換配色：${preset.name}`);
+      renderAll();
+    }
+
+    function setCustomColor(key, hex) {
+      state.appearance.presetId = 'custom';
+      state.appearance[key] = hex;
+      saveState(STORAGE_KEYS.APPEARANCE, state.appearance);
+      renderAll();
+    }
+
+    function updatePomoCfg(key, val) {
+      state.pomodoroCfg[key] = Math.max(1, Number(val) || (key === 'focusMinutes' ? 25 : 5));
+      saveState(STORAGE_KEYS.POMODORO_CFG, state.pomodoroCfg);
+      if (!state.pomoRunning) {
+        state.pomoSecondsLeft = (state.pomoMode === 'focus' ? state.pomodoroCfg.focusMinutes : state.pomodoroCfg.breakMinutes) * 60;
+      }
+      showToast('番茄鐘時間設定已更新');
+    }
+
+    function exportBackupJson() {
+      const payload = {
+        exportedAt: getNowFormatted(),
+        profile: state.profile,
+        appearance: state.appearance,
+        pomodoroCfg: state.pomodoroCfg,
+        subjects: state.subjects,
+        tasks: state.tasks,
+        notes: state.notes
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `learning-dashboard-backup-${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已匯出本機學習資料備份');
+    }
+
+    function executeResetAllData() {
+      state.subjects = [];
+      state.tasks = [];
+      state.notes = [];
+      state.activities = [];
+      state.weeklyHours = JSON.parse(JSON.stringify(INITIAL_WEEKLY_HOURS));
+      state.selectedSubjectId = 'all';
+      state.confirmClear = false;
+      saveState(STORAGE_KEYS.SUBJECTS, state.subjects);
+      saveState(STORAGE_KEYS.TASKS, state.tasks);
+      saveState(STORAGE_KEYS.NOTES, state.notes);
+      saveState(STORAGE_KEYS.ACTIVITIES, state.activities);
+      saveState(STORAGE_KEYS.WEEKLY_HOURS, state.weeklyHours);
+      showToast('已清空所有學習資料並恢復初始空白狀態');
+      renderAll();
+    }
+
+    // ==========================================
+    // 13. Modal 控制與全站總渲染
+    // ==========================================
+    function openModal(title, bodyHTML) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHTML;
+      document.getElementById('app-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('app-modal').classList.add('hidden');
+    }
+
+    function renderMainContent() {
+      const container = document.getElementById('main-content');
+      switch (state.activeTab) {
+        case 'dashboard':
+          container.innerHTML = renderDashboardView();
+          break;
+        case 'subjects':
+          container.innerHTML = renderSubjectsView();
+          break;
+        case 'tasks':
+          container.innerHTML = renderTasksView();
+          break;
+        case 'notes':
+          container.innerHTML = renderNotesView();
+          break;
+        case 'settings':
+          container.innerHTML = renderSettingsView();
+          break;
+        default:
+          container.innerHTML = renderDashboardView();
+      }
+      lucide.createIcons();
+    }
+
+    function renderAll() {
+      applyAppearanceSystem();
+      renderChrome();
+      renderMainContent();
+    }
+
+    // 監聽系統深淺色變更
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if ((state.appearance.themeMode || 'system') === 'system') {
+        applyAppearanceSystem();
+      }
+    });
+
+    // 初始化啟動
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
